@@ -1,0 +1,4323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokePoint - Sistema de Torneios VGC</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            position: relative;
+        }
+
+        /* Adicionar efeito de fundo animado */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="3" fill="white" opacity="0.1"/><circle cx="80" cy="40" r="2" fill="white" opacity="0.08"/><circle cx="40" cy="80" r="2.5" fill="white" opacity="0.06"/><circle cx="70" cy="10" r="1.5" fill="white" opacity="0.09"/><circle cx="10" cy="60" r="2" fill="white" opacity="0.07"/></svg>') repeat;
+            animation: float 30s infinite linear;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0% { transform: translateX(0) translateY(0); }
+            100% { transform: translateX(-100px) translateY(-50px); }
+        }
+
+        /* Header com tema Pokémon */
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffd93d 25%, #6bcf7f 50%, #4dabf7 75%, #9775fa 100%);
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="white" stroke-width="1" opacity="0.1"/><circle cx="50" cy="50" r="15" fill="white" opacity="0.05"/><line x1="10" y1="50" x2="90" y2="50" stroke="white" stroke-width="2" opacity="0.1"/></svg>') repeat;
+            animation: rotate 20s infinite linear;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .header h1 {
+            color: white;
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 3px 3px 0px #333, -2px -2px 0px #333, 2px -2px 0px #333, -2px 2px 0px #333;
+            position: relative;
+            z-index: 2;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 3px 3px 0px #333, -2px -2px 0px #333, 2px -2px 0px #333, -2px 2px 0px #333, 0 0 10px rgba(255,255,255,0.5); }
+            to { text-shadow: 3px 3px 0px #333, -2px -2px 0px #333, 2px -2px 0px #333, -2px 2px 0px #333, 0 0 20px rgba(255,255,255,0.8), 0 0 30px rgba(255,255,255,0.6); }
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 2;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a52);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            position: relative;
+            overflow: hidden;
+            min-width: 120px;
+        }
+
+        .tab-btn::before {
+            content: '⚪';
+            position: absolute;
+            left: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.8rem;
+        }
+
+        .tab-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+            background: linear-gradient(145deg, #ee5a52, #ff6b6b);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(145deg, #ffd93d, #ffcc02);
+            color: #333;
+            box-shadow: 0 6px 20px rgba(255, 217, 61, 0.5);
+        }
+
+        .tab-btn.active::before {
+            content: '🔴';
+        }
+
+        .tab-btn:hover, .tab-btn.active {
+            background: #764ba2;
+            transform: translateY(-2px);
+            font-weight: bold;
+        }
+
+        .auth-section {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .auth-btn, .admin-btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .auth-btn {
+            background: linear-gradient(145deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .admin-btn {
+            background: linear-gradient(145deg, #dc3545, #c82333);
+            color: white;
+        }
+
+        .admin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+        }
+
+        #userInfo {
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .tab-content {
+            display: none;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-content h2 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .ranking-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .player-card {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .player-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcf7f, #4dabf7, #9775fa);
+        }
+
+        .player-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+
+        /* Efeitos especiais para primeiros colocados */
+        .player-card:nth-child(1) {
+            border-left: 5px solid #ffd93d;
+            background: linear-gradient(145deg, #fff9c4, #ffffff);
+        }
+
+        .player-card:nth-child(1)::after {
+            content: '👑';
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .player-card:nth-child(2) {
+            border-left: 5px solid #c0c0c0;
+            background: linear-gradient(145deg, #f5f5f5, #ffffff);
+        }
+
+        .player-card:nth-child(3) {
+            border-left: 5px solid #cd7f32;
+            background: linear-gradient(145deg, #fdf5e6, #ffffff);
+        }
+
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .player-info h3 {
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 1.4rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .player-stats {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.5rem;
+        }
+
+        .points {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .tournament-points {
+            background: linear-gradient(135deg, #6bcf7f, #4dabf7);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 3px 10px rgba(107, 207, 127, 0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            margin: 3% auto;
+            padding: 2rem;
+            border-radius: 25px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            position: relative;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcf7f, #4dabf7, #9775fa);
+            border-radius: 25px 25px 0 0;
+        }
+
+        .close {
+            color: #666;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f1f3f4;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: -10px -10px 0 0;
+        }
+
+        .close:hover {
+            color: #ff6b6b;
+            background: #fee;
+            transform: scale(1.1);
+        }
+
+        .pokemon-team {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .pokemon-card {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-radius: 15px;
+            padding: 1.2rem;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pokemon-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcf7f);
+        }
+
+        .pokemon-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .pokemon-card img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .pokemon-card:hover img {
+            transform: scale(1.1);
+        }
+
+        .pokemon-name {
+            font-weight: bold;
+            margin-top: 0.5rem;
+            text-transform: capitalize;
+            color: #333;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .likes {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            justify-content: center;
+        }
+
+        .like-btn {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border: 2px solid #ddd;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s ease;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        .like-btn:hover {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+            transform: scale(1.1);
+        }
+
+        .like-btn.liked {
+            background: linear-gradient(145deg, #ff6b6b, #e74c3c);
+            color: white;
+            border-color: #ff6b6b;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .rating {
+            display: flex;
+            gap: 0.3rem;
+            margin: 1rem 0;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .rating h3 {
+            margin-right: 1rem;
+            color: #333;
+        }
+
+        .star {
+            font-size: 2.5rem;
+            color: #ddd;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin: 0 0.2rem;
+            display: inline-block;
+            position: relative;
+        }
+
+        .star:hover {
+            color: #ffd93d;
+            transform: scale(1.3);
+            text-shadow: 0 0 15px rgba(255, 217, 61, 0.8);
+            filter: brightness(1.2);
+        }
+
+        .star.active {
+            color: #ffd93d;
+            text-shadow: 0 0 10px rgba(255, 217, 61, 0.6);
+        }
+
+        .rating-interactive {
+            padding: 2rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .rating-interactive h3 {
+            margin-bottom: 1rem;
+            color: #333;
+            font-size: 1.2rem;
+        }
+
+        .rating-interactive .rating-instruction {
+            margin-bottom: 1rem;
+            color: #666;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        .current-rating {
+            margin-top: 1rem;
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover {
+            background: linear-gradient(145deg, #764ba2, #667eea);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .pokemon-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.8rem;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #e9ecef;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-top: 1rem;
+            background: #f8f9fa;
+        }
+
+        .pokemon-option {
+            text-align: center;
+            padding: 0.8rem;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .pokemon-option:hover {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .pokemon-option img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .pokemon-option:hover img {
+            transform: scale(1.1);
+        }
+        }
+
+        .tournament-limits {
+            background: linear-gradient(145deg, #e3f2fd, #ffffff);
+            border: 2px solid #2196f3;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.2);
+        }
+
+        .tournament-limits h4 {
+            color: #1976d2;
+            font-size: 1.3rem;
+            margin: 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .limit-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(255,255,255,0.5);
+            border-radius: 8px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .admin-panel {
+            background: linear-gradient(145deg, #fff3cd, #ffffff);
+            border: 2px solid #ffeaa7;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(255, 234, 167, 0.3);
+        }
+
+        .admin-panel h3 {
+            color: #856404;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .tournament-config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tournament-config-item {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 1rem;
+            border-radius: 10px;
+            border: 2px solid #dee2e6;
+        }
+
+        .tournament-config-item h4 {
+            margin: 0 0 1rem 0;
+            color: #495057;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .tournament-config-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .tournament-config-btn:hover {
+            background: linear-gradient(135deg, #218838 0%, #1ba085 100%);
+            transform: translateY(-2px);
+        }
+
+        .misc-points-btn {
+            background: linear-gradient(135deg, #6f42c1 0%, #e83e8c 100%);
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .misc-points-btn:hover {
+            background: linear-gradient(135deg, #59359a 0%, #d91a72 100%);
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            font-style: italic;
+            color: #666;
+            font-size: 1.2rem;
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Estilos para o sistema de times */
+        .teams-section {
+            margin: 2rem 0;
+        }
+
+        .teams-section h3 {
+            color: #333;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .teams-container {
+            display: grid;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .team-card {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .team-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #6bcf7f, #4dabf7);
+        }
+
+        .team-card.most-popular {
+            border-color: #ffd93d;
+            background: linear-gradient(145deg, #fff9c4, #ffffff);
+            box-shadow: 0 8px 30px rgba(255, 217, 61, 0.3);
+        }
+
+        .team-card.most-popular::before {
+            background: linear-gradient(90deg, #ffd93d, #ffcc02);
+        }
+
+        .team-card.most-popular::after {
+            content: '👑';
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 1.5rem;
+            animation: bounce 2s infinite;
+        }
+
+        .team-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+        }
+
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .team-header h4 {
+            margin: 0;
+            color: #333;
+            font-size: 1.3rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .team-stats {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .likes-count {
+            font-size: 1rem;
+            color: #666;
+            font-weight: 600;
+            background: linear-gradient(145deg, #f1f3f4, #ffffff);
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .pokemon-team-grid {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pokemon-mini {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pokemon-mini::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcf7f);
+        }
+
+        .pokemon-mini:hover {
+            transform: scale(1.15) rotate(5deg);
+            border-color: #667eea;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .pokemon-mini img {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .pokemon-mini:hover img {
+            transform: scale(1.1);
+        }
+
+        .pokemon-mini.pokemon-missing {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .team-author {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 1rem;
+            font-style: italic;
+            text-align: center;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 0.5rem;
+            border-radius: 10px;
+        }
+
+        .no-teams {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 3rem;
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            border-radius: 15px;
+            border: 2px dashed #ddd;
+            margin: 2rem 0;
+        }
+
+        .add-team-section {
+            margin-top: 2rem;
+            padding: 2rem;
+            background: linear-gradient(145deg, #e8f5e8, #ffffff);
+            border-radius: 20px;
+            border: 2px solid #6bcf7f;
+            box-shadow: 0 6px 20px rgba(107, 207, 127, 0.2);
+        }
+
+        .add-team-section h3 {
+            color: #2e7d32;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-prompt {
+            text-align: center;
+            padding: 3rem;
+            background: linear-gradient(145deg, #e3f2fd, #ffffff);
+            border-radius: 20px;
+            margin-top: 2rem;
+            border: 2px solid #2196f3;
+            box-shadow: 0 6px 20px rgba(33, 150, 243, 0.2);
+        }
+
+        .login-prompt p {
+            margin-bottom: 1.5rem;
+            color: #1565c0;
+            font-size: 1.1rem;
+        }
+
+        /* Estilos para conquistas/prêmios */
+        .achievements-section {
+            margin: 2rem 0;
+            padding: 2rem;
+            background: linear-gradient(145deg, #fff3e0, #ffffff);
+            border-radius: 20px;
+            border: 2px solid #ff9800;
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.2);
+        }
+
+        .achievements-section h3 {
+            color: #e65100;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .achievement-card {
+            background: linear-gradient(145deg, #ffffff, #fafafa);
+            border-radius: 15px;
+            padding: 1.2rem;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .achievement-card.earned {
+            border-color: #ff9800;
+            background: linear-gradient(145deg, #fff8e1, #ffffff);
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+        }
+
+        .achievement-card.earned::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff9800, #ffc107);
+        }
+
+        .achievement-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .achievement-card.earned .achievement-icon {
+            animation: bounce 1s infinite;
+        }
+
+        .achievement-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .achievement-description {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+
+        .achievement-date {
+            font-size: 0.7rem;
+            color: #999;
+            font-style: italic;
+        }
+
+        .no-achievements {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 2rem;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        /* Melhorias no perfil do jogador */
+        .player-profile-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 20px 20px 0 0;
+            text-align: center;
+            margin: -2rem -2rem 2rem -2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .player-profile-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="white" stroke-width="1" opacity="0.1"/><circle cx="20" cy="30" r="15" fill="none" stroke="white" stroke-width="1" opacity="0.05"/></svg>') repeat;
+            animation: float 20s infinite linear;
+        }
+
+        .player-profile-header h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        .player-profile-stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .profile-stat-card {
+            background: rgba(255,255,255,0.2);
+            padding: 1rem;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .profile-stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        .profile-stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .profile-content-section {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tournament-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .tournament-card {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            padding: 1rem;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .tournament-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .tournament-name {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .tournament-points {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .rating-section {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: linear-gradient(145deg, #fff9c4, #ffffff);
+            border-radius: 15px;
+            border: 2px solid #ffd93d;
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .tab-btn {
+                min-width: auto;
+                padding: 10px 20px;
+            }
+
+            .player-card {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+            }
+
+            .player-stats {
+                align-items: center;
+            }
+
+            .container {
+                padding: 0 0.5rem;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 5% auto;
+                padding: 1rem;
+            }
+
+            .pokemon-team-grid {
+                justify-content: center;
+            }
+
+            .pokemon-mini {
+                width: 50px;
+                height: 50px;
+            }
+
+            .pokemon-mini img {
+                width: 35px;
+                height: 35px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .tab-btn {
+                font-size: 0.9rem;
+                padding: 8px 16px;
+            }
+
+            .pokemon-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+
+            .pokemon-selection-card img {
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        .team-author {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .no-teams {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 2rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        /* Estilos para seleção de Pokémon */
+        .pokemon-search-controls {
+            margin-bottom: 1rem;
+        }
+
+        .pokemon-search-controls input {
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .selected-pokemon-display {
+            background: #e9ecef;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .selected-count {
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+            font-size: 0.95rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .selected-pokemon-list {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            padding: 1rem;
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            border-radius: 12px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            margin-bottom: 1rem;
+        }
+
+        .selected-pokemon-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            padding: 0.5rem 0.75rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(72, 187, 120, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .selected-pokemon-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            border: 1px solid #ddd;
+        }
+
+        .selected-pokemon-item img {
+            width: 30px;
+            height: 30px;
+        }
+
+        .selected-pokemon-item span {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: capitalize;
+            color: #2d3748;
+        }
+
+        .remove-pokemon-btn {
+            background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            line-height: 1;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(229, 62, 62, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .remove-pokemon-btn:hover {
+            background: linear-gradient(135deg, #c53030 0%, #9b2c2c 100%);
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(229, 62, 62, 0.4);
+        }
+
+        .team-complete {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            font-weight: 700;
+            text-align: center;
+            margin: 1rem 0;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 12px rgba(72, 187, 120, 0.25);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 4px 12px rgba(72, 187, 120, 0.25); }
+            50% { box-shadow: 0 6px 20px rgba(72, 187, 120, 0.4); }
+            100% { box-shadow: 0 4px 12px rgba(72, 187, 120, 0.25); }
+        }
+
+        .add-team-toggle-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .add-team-toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        }
+
+        .add-team-form {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+                max-height: 0;
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                max-height: 1000px;
+            }
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            justify-content: flex-end;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e0 100%);
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%);
+        }
+
+        .pokemon-search-controls {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .search-input-group {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+            color: #667eea;
+            z-index: 1;
+        }
+
+        .search-input-group input {
+            width: 100%;
+            padding: 0.75rem 0.75rem 0.75rem 3rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .search-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .filter-group:hover {
+            border-color: #667eea;
+        }
+
+        .filter-icon {
+            font-size: 1.1rem;
+            color: #667eea;
+        }
+
+        .filter-group select {
+            border: none;
+            background: none;
+            font-size: 0.9rem;
+            color: #4a5568;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #fed7d7 0%, #feb2b2 100%);
+            color: #c53030;
+            border: none;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-clear:hover {
+            background: linear-gradient(135deg, #feb2b2 0%, #f56565 100%);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .pokemon-selection-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            color: white;
+        }
+
+        .pokemon-selection-header h4 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .progress-indicator {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .search-filters-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .search-section {
+            margin-bottom: 1rem;
+        }
+
+        .search-box {
+            position: relative;
+            width: 100%;
+        }
+
+        .search-box .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #667eea;
+            font-size: 1.1rem;
+            z-index: 2;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.875rem 1rem 0.875rem 3rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .filters-section {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .filter-item select {
+            padding: 0.5rem 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            background: white;
+            color: #4a5568;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-item select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .clear-filters-btn {
+            padding: 0.5rem 1rem;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            color: #4a5568;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            align-self: flex-end;
+        }
+
+        .clear-filters-btn:hover {
+            background: #cbd5e0;
+            transform: translateY(-1px);
+        }
+
+        .btn-search {
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            align-self: flex-end;
+            box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-search:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .selected-team-preview {
+            background: linear-gradient(135deg, #f0fff4 0%, #c6f6d5 100%);
+            border: 2px solid #48bb78;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .selected-team-preview.empty {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            border: 2px dashed #cbd5e0;
+            justify-content: center;
+            color: #a0aec0;
+            font-weight: 600;
+        }
+
+        .selected-pokemon-mini {
+            position: relative;
+            background: white;
+            border-radius: 8px;
+            padding: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .selected-pokemon-mini img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+
+        .selected-pokemon-mini .remove-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 20px;
+            height: 20px;
+            background: #e53e3e;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .selected-pokemon-mini .remove-btn:hover {
+            background: #c53030;
+            transform: scale(1.1);
+        }
+
+        .selected-pokemon-mini.empty-slot {
+            background: #f7fafc;
+            border: 2px dashed #cbd5e0;
+            opacity: 0.6;
+        }
+
+        .pokemon-grid-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .modern-profile-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .profile-header-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            color: white;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+        }
+
+        .profile-avatar {
+            flex-shrink: 0;
+        }
+
+        .avatar-circle {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .avatar-initial {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .profile-main-info {
+            flex: 1;
+        }
+
+        .profile-name {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+            color: white;
+        }
+
+        .profile-position {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-rating {
+            font-size: 1.2rem;
+            color: #ffd700;
+        }
+
+        .rating-value {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+
+        .profile-stats-mini {
+            display: flex;
+            gap: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .stat-mini {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-mini-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .stat-mini-label {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 0.25rem;
+        }
+
+        .profile-content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .profile-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1.5rem 1.5rem 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-badge {
+            background: #667eea;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .tournaments-grid {
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .tournament-item {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .tournament-name {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tournament-points {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0.25rem 0;
+        }
+
+        .tournament-limit {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .achievements-compact {
+            padding: 1.5rem;
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .achievement-mini {
+            width: 40px;
+            height: 40px;
+            background: #f0f9ff;
+            border: 2px solid #0ea5e9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .achievement-mini:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(14, 165, 233, 0.3);
+        }
+
+        .achievement-more {
+            width: 40px;
+            height: 40px;
+            background: #f1f5f9;
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .rating-interactive {
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .no-content {
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .no-content p {
+            margin: 0 0 0.5rem 0;
+            font-weight: 600;
+        }
+
+        .no-content small {
+            color: #94a3b8;
+        }
+
+        @media (max-width: 768px) {
+            .profile-header-card {
+                flex-direction: column;
+                text-align: center;
+                gap: 1.5rem;
+            }
+
+            .profile-stats-mini {
+                justify-content: center;
+            }
+
+            .profile-content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tournaments-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .pokemon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+
+        .pokemon-grid::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .pokemon-grid::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .pokemon-grid::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 10px;
+        }
+
+        .pokemon-grid::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+
+        .pokemon-selection-card {
+            text-align: center;
+            padding: 1rem 0.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            position: relative;
+        }
+
+        .pokemon-selection-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .pokemon-selection-card.selected {
+            border-color: #48bb78;
+            background: linear-gradient(135deg, #f0fff4 0%, #c6f6d5 100%);
+            box-shadow: 0 4px 12px rgba(72, 187, 120, 0.2);
+        }
+
+        .selected-indicator {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #48bb78;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .pokemon-selection-card img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .pokemon-selection-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .pokemon-selection-card .pokemon-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: capitalize;
+            margin-top: 0.5rem;
+            color: #4a5568;
+        }
+
+        .pokemon-types {
+            display: flex;
+            gap: 0.2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 0.4rem;
+        }
+
+        .type-badge {
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.15rem 0.4rem;
+            border-radius: 8px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .type-normal { background: #A8A878; }
+        .type-fire { background: #F08030; }
+        .type-water { background: #6890F0; }
+        .type-electric { background: #F8D030; }
+        .type-grass { background: #78C850; }
+        .type-ice { background: #98D8D8; }
+        .type-fighting { background: #C03028; }
+        .type-poison { background: #A040A0; }
+        .type-ground { background: #E0C068; }
+        .type-flying { background: #A890F0; }
+        .type-psychic { background: #F85888; }
+        .type-bug { background: #A8B820; }
+        .type-rock { background: #B8A038; }
+        .type-ghost { background: #705898; }
+        .type-dragon { background: #7038F8; }
+        .type-dark { background: #705848; }
+        .type-steel { background: #B8B8D0; }
+        .type-fairy { background: #EE99AC; }
+
+        .load-more-btn {
+            grid-column: 1 / -1;
+            margin-top: 1rem;
+        }
+
+        .no-results {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            font-style: italic;
+        }
+
+        .add-team-section {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .login-prompt {
+            text-align: center;
+            padding: 2rem;
+            background: #e9ecef;
+            border-radius: 8px;
+            margin-top: 2rem;
+        }
+
+        .login-prompt p {
+            margin-bottom: 1rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏆 PokePoint VGC 🏆</h1>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="showTab('ranking-geral')">Ranking Geral</button>
+            <button class="tab-btn" onclick="showTab('torneio1')" id="tab-torneio1">League Challenge</button>
+            <button class="tab-btn" onclick="showTab('torneio2')" id="tab-torneio2">League Cup</button>
+            <button class="tab-btn" onclick="showTab('torneio3')" id="tab-torneio3">Regional</button>
+            <button class="tab-btn" onclick="showTab('torneio4')" id="tab-torneio4">Internacional</button>
+        </div>
+        <div class="auth-section">
+            <button class="auth-btn" onclick="showLoginModal()">Login</button>
+            <button class="auth-btn hidden" id="logoutBtn" onclick="logout()">Logout</button>
+            <button class="admin-btn hidden" id="adminBtn" onclick="showAdminPanel()">Admin</button>
+            <span id="userInfo" class="hidden"></span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Ranking Geral -->
+        <div id="ranking-geral" class="tab-content active">
+            <h2>Ranking Geral - Pontos Totais</h2>
+            <div id="rankingGeral" class="ranking-list">
+                <div class="loading">Carregando ranking geral...</div>
+            </div>
+        </div>
+
+        <!-- Conteúdo dos Torneios -->
+        <div id="torneio1" class="tab-content">
+            <h2 id="ranking-title-torneio1">Ranking - League Challenge</h2>
+            <div class="tournament-limits">
+                <h4 id="limit-torneio1">Limite de Pontos: 50</h4>
+            </div>
+            <div id="ranking1" class="ranking-list">
+                <div class="loading">Carregando rankings...</div>
+            </div>
+        </div>
+
+        <div id="torneio2" class="tab-content">
+            <h2 id="ranking-title-torneio2">Ranking - League Cup</h2>
+            <div class="tournament-limits">
+                <h4 id="limit-torneio2">Limite de Pontos: 30</h4>
+            </div>
+            <div id="ranking2" class="ranking-list">
+                <div class="loading">Carregando rankings...</div>
+            </div>
+        </div>
+
+        <div id="torneio3" class="tab-content">
+            <h2 id="ranking-title-torneio3">Ranking - Regional</h2>
+            <div class="tournament-limits">
+                <h4 id="limit-torneio3">Limite de Pontos: 40</h4>
+            </div>
+            <div id="ranking3" class="ranking-list">
+                <div class="loading">Carregando rankings...</div>
+            </div>
+        </div>
+
+        <div id="torneio4" class="tab-content">
+            <h2 id="ranking-title-torneio4">Ranking - Internacional</h2>
+            <div class="tournament-limits">
+                <h4 id="limit-torneio4">Limite de Pontos: 25</h4>
+            </div>
+            <div id="ranking4" class="ranking-list">
+                <div class="loading">Carregando rankings...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Login -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('loginModal')">&times;</span>
+            <h2>Login</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Senha:</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn">Entrar</button>
+                <button type="button" class="btn" onclick="showRegisterForm()">Criar Conta</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal do Jogador -->
+    <div id="playerModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('playerModal')">&times;</span>
+            <div id="playerDetails">
+                <!-- Conteúdo será preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Admin -->
+    <div id="adminModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('adminModal')">&times;</span>
+            <h2>Painel Administrativo</h2>
+            
+            <div class="admin-panel">
+                <h3>Adicionar/Atualizar Pontuação</h3>
+                <form id="pointsForm">
+                    <div class="form-group">
+                        <label for="playerName">Nome do Jogador:</label>
+                        <input type="text" id="playerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPoints">Nova Pontuação Total:</label>
+                        <input type="number" id="newPoints" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tournament">Torneio:</label>
+                        <select id="tournament" required>
+                            <option value="torneio1">League Challenge (Limite: 50)</option>
+                            <option value="torneio2">League Cup (Limite: 30)</option>
+                            <option value="torneio3">Regional (Limite: 40)</option>
+                            <option value="torneio4">Internacional (Limite: 25)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Atualizar Pontuação</button>
+                </form>
+            </div>
+
+            <div class="admin-panel">
+                <hr>
+                <h3>Criar Novo Jogador</h3>
+                <form id="createPlayerForm">
+                        <div class="form-group">
+                            <label for="newPlayerName">Nome do Jogador:</label>
+                            <input type="text" id="newPlayerName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newPlayerPoints">Pontuação Inicial:</label>
+                            <input type="number" id="newPlayerPoints" value="0" required>
+                        </div>
+                        <button type="submit" class="btn">Criar Jogador</button>
+                </form>
+            </div>
+
+            <div class="admin-panel">
+                <hr>
+                <h3>Gerenciar Conquistas</h3>
+                <form id="achievementForm">
+                    <div class="form-group">
+                        <label for="achievementPlayerName">Nome do Jogador:</label>
+                        <input type="text" id="achievementPlayerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="achievementType">Tipo de Conquista:</label>
+                        <select id="achievementType" required>
+                            <option value="tournament_winner">🏆 Campeão de Torneio</option>
+                            <option value="tournament_runner_up">🥈 Vice-Campeão</option>
+                            <option value="tournament_semifinalist">🥉 Semifinalista</option>
+                            <option value="first_victory">⭐ Primeira Vitória</option>
+                            <option value="streak_5">🔥 5 Vitórias Seguidas</option>
+                            <option value="streak_10">🔥 10 Vitórias Seguidas</option>
+                            <option value="points_milestone_50">💯 50 Pontos Alcançados</option>
+                            <option value="points_milestone_100">💯 100 Pontos Alcançados</option>
+                            <option value="team_creator">📝 Criador de Times</option>
+                            <option value="community_favorite">❤️ Favorito da Comunidade</option>
+                            <option value="veteran_player">🎖️ Jogador Veterano</option>
+                            <option value="custom">🎗️ Conquista Personalizada</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="customAchievementFields" style="display: none;">
+                        <label for="customTitle">Título da Conquista:</label>
+                        <input type="text" id="customTitle" placeholder="Ex: Especialista em Dragões">
+                        <label for="customDescription">Descrição:</label>
+                        <input type="text" id="customDescription" placeholder="Ex: Venceu 5 batalhas usando apenas Pokémon do tipo Dragão">
+                        <label for="customIcon">Emoji/Ícone:</label>
+                        <input type="text" id="customIcon" placeholder="🐉" maxlength="2">
+                    </div>
+                    <div class="form-group">
+                        <label for="achievementTournament">Torneio (opcional):</label>
+                        <select id="achievementTournament">
+                            <option value="">Não específico</option>
+                            <option value="torneio1">League Challenge</option>
+                            <option value="torneio2">League Cup</option>
+                            <option value="torneio3">Regional</option>
+                            <option value="torneio4">Internacional</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Conceder Conquista</button>
+                </form>
+            </div>
+
+            <div class="admin-panel">
+                <hr>
+                <h3>⚙️ Configurações de Torneios</h3>
+                <form id="tournamentConfigForm">
+                    <div class="tournament-config-grid">
+                        <div class="tournament-config-item">
+                            <h4>🥇 Torneio 1</h4>
+                            <div class="form-group">
+                                <label for="tournament1Name">Nome:</label>
+                                <input type="text" id="tournament1Name" value="League Challenge" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tournament1Limit">Limite de Pontos:</label>
+                                <input type="number" id="tournament1Limit" value="50" min="1" required>
+                            </div>
+                        </div>
+                        
+                        <div class="tournament-config-item">
+                            <h4>🥈 Torneio 2</h4>
+                            <div class="form-group">
+                                <label for="tournament2Name">Nome:</label>
+                                <input type="text" id="tournament2Name" value="League Cup" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tournament2Limit">Limite de Pontos:</label>
+                                <input type="number" id="tournament2Limit" value="30" min="1" required>
+                            </div>
+                        </div>
+                        
+                        <div class="tournament-config-item">
+                            <h4>🥉 Torneio 3</h4>
+                            <div class="form-group">
+                                <label for="tournament3Name">Nome:</label>
+                                <input type="text" id="tournament3Name" value="Regional" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tournament3Limit">Limite de Pontos:</label>
+                                <input type="number" id="tournament3Limit" value="40" min="1" required>
+                            </div>
+                        </div>
+                        
+                        <div class="tournament-config-item">
+                            <h4>🏆 Torneio 4</h4>
+                            <div class="form-group">
+                                <label for="tournament4Name">Nome:</label>
+                                <input type="text" id="tournament4Name" value="Internacional" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tournament4Limit">Limite de Pontos:</label>
+                                <input type="number" id="tournament4Limit" value="25" min="1" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn tournament-config-btn">💾 Salvar Configurações</button>
+                </form>
+            </div>
+
+            <div class="admin-panel">
+                <hr>
+                <h3>🎯 Gerenciar Pontos Diversos/Lojinha</h3>
+                <form id="miscPointsForm">
+                    <div class="form-group">
+                        <label for="miscPlayerName">Nome do Jogador:</label>
+                        <input type="text" id="miscPlayerName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="pointsAction">Ação:</label>
+                        <select id="pointsAction" onchange="togglePointsFields()" required>
+                            <option value="add">➕ Adicionar Pontos</option>
+                            <option value="set">📝 Definir Nova Pontuação Total</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="addPointsFields">
+                        <label for="miscPoints">Pontos a Adicionar:</label>
+                        <input type="number" id="miscPoints" min="1">
+                    </div>
+                    
+                    <div class="form-group" id="setPointsFields" style="display: none;">
+                        <label for="newTotalPoints">Nova Pontuação Total:</label>
+                        <input type="number" id="newTotalPoints" min="0">
+                        <small style="color: #666; font-style: italic;">Isso irá definir a pontuação total do jogador para este valor</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="miscReason">Motivo:</label>
+                        <input type="text" id="miscReason" placeholder="Ex: Participação em evento lojinha, correção de pontos..." required>
+                    </div>
+                    <button type="submit" class="btn misc-points-btn">💾 Aplicar Alteração</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+
+    <script>
+        // Configuração do Firebase
+        const firebaseConfig = {
+        apiKey: "AIzaSyAexCf7hPN2OQvfsw66UDpci6nycivrK98",
+        authDomain: "void-activation-system.firebaseapp.com",
+        databaseURL: "https://void-activation-system-default-rtdb.firebaseio.com",
+        projectId: "void-activation-system",
+        storageBucket: "void-activation-system.firebasestorage.app",
+        messagingSenderId: "108268095097",
+        appId: "1:108268095097:web:4f45ff75a9e528b3f0f6a8",
+        measurementId: "G-P71BZFRDQB"
+        };
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        // Configuração das coleções
+        const COLLECTION_NAME = 'vcgpoint';
+
+        // Limites dos torneios
+        const TOURNAMENT_LIMITS = {
+            torneio1: 50,
+            torneio2: 30,
+            torneio3: 40,
+            torneio4: 25
+        };
+
+        // Cache para Pokémon
+        let pokemonCache = {};
+        let allPokemon = [];
+
+        // Estado da aplicação
+        let currentUser = null;
+        let isAdmin = false;
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            auth.onAuthStateChanged(user => {
+                currentUser = user;
+                if (user) {
+                    document.getElementById('logoutBtn').classList.remove('hidden');
+                    document.querySelector('.auth-btn').classList.add('hidden');
+                    document.getElementById('userInfo').classList.remove('hidden');
+                    document.getElementById('userInfo').textContent = `Olá, ${user.email}`;
+                    checkAdminStatus(user.email);
+                } else {
+                    document.getElementById('logoutBtn').classList.add('hidden');
+                    document.querySelector('.auth-btn').classList.remove('hidden');
+                    document.getElementById('userInfo').classList.add('hidden');
+                    document.getElementById('adminBtn').classList.add('hidden');
+                    isAdmin = false;
+                }
+            });
+
+            // Testar conexão com Firebase
+            database.ref('.info/connected').on('value', function(snapshot) {
+                if (snapshot.val() === true) {
+                    console.log('Conectado ao Firebase Realtime Database');
+                } else {
+                    console.log('Desconectado do Firebase Realtime Database');
+                }
+            });
+
+            loadAllPokemon();
+            loadTournamentsConfig();
+            loadRankings();
+        }
+
+        function checkAdminStatus(email) {
+            // Lista de emails de administradores
+            const adminEmails = [
+                'admin@pokepoint.com', 
+                'herick@gmail.com',
+                'herick.dev@gmail.com',
+                'admin@admin.com'
+            ];
+            if (adminEmails.includes(email)) {
+                isAdmin = true;
+                document.getElementById('adminBtn').classList.remove('hidden');
+            }
+        }
+
+        // Autenticação
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+            
+            // Limpar seleção de Pokémon quando fechar modal
+            if (modalId === 'playerModal') {
+                selectedTeamPokemon = [];
+                pokemonDisplayOffset = 50;
+            }
+        }
+
+        function showRegisterForm() {
+            const form = document.getElementById('loginForm');
+            form.innerHTML = `
+                <div class="form-group">
+                    <label for="regEmail">Email:</label>
+                    <input type="email" id="regEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Senha:</label>
+                    <input type="password" id="regPassword" required>
+                </div>
+                <button type="button" class="btn" onclick="register()">Criar Conta</button>
+                <button type="button" class="btn" onclick="showLoginForm()">Voltar ao Login</button>
+            `;
+        }
+
+        function showLoginForm() {
+            const form = document.getElementById('loginForm');
+            form.innerHTML = `
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Senha:</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn">Entrar</button>
+                <button type="button" class="btn" onclick="showRegisterForm()">Criar Conta</button>
+            `;
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    closeModal('loginModal');
+                })
+                .catch(error => {
+                    alert('Erro no login: ' + error.message);
+                });
+        });
+
+        function register() {
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then(() => {
+                    closeModal('loginModal');
+                })
+                .catch(error => {
+                    alert('Erro no registro: ' + error.message);
+                });
+        }
+
+        function logout() {
+            auth.signOut();
+        }
+
+        // Navegação entre abas
+        function showTab(tabId) {
+            // Esconder todas as abas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remover classe active de todos os botões
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Mostrar aba selecionada
+            document.getElementById(tabId).classList.add('active');
+            
+            // Adicionar classe active ao botão
+            event.target.classList.add('active');
+        }
+
+        // Carregar Pokémon da API
+        async function loadAllPokemon() {
+            try {
+                console.log('Carregando Pokémon da API...');
+                const loadedIds = new Set(); // Para evitar duplicatas
+                
+                // Carregar diretamente a lista nacional de Pokémon até a 9ª geração (mais eficiente)
+                const response = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
+                const data = await response.json();
+                
+                for (let pokemonInfo of data.results) {
+                    try {
+                        const pokemonResponse = await fetch(pokemonInfo.url);
+                        const pokemonData = await pokemonResponse.json();
+                        
+                        // Evitar duplicatas e só incluir Pokémon com sprite
+                        if (!loadedIds.has(pokemonData.id) && pokemonData.sprites.front_default) {
+                            loadedIds.add(pokemonData.id);
+                            pokemonCache[pokemonData.id] = {
+                                id: pokemonData.id,
+                                name: pokemonData.name,
+                                sprite: pokemonData.sprites.front_default,
+                                types: pokemonData.types.map(t => t.type.name)
+                            };
+                            allPokemon.push(pokemonCache[pokemonData.id]);
+                        }
+                    } catch (error) {
+                        console.warn(`Erro ao carregar ${pokemonInfo.name}:`, error);
+                    }
+                }
+                
+                // Ordenar por ID
+                allPokemon.sort((a, b) => a.id - b.id);
+                
+                console.log(`Pokémon únicos carregados: ${allPokemon.length}`);
+            } catch (error) {
+                console.error('Erro ao carregar Pokémon:', error);
+            }
+        }
+
+        // Carregar rankings
+        async function loadRankings() {
+            // Carregar ranking geral
+            await loadGeneralRanking();
+            
+            // Carregar rankings dos torneios
+            for (let i = 1; i <= 4; i++) {
+                const tournamentId = `torneio${i}`;
+                const rankingContainer = document.getElementById(`ranking${i}`);
+                
+                try {
+                    const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                    const playersData = snapshot.val() || {};
+                    
+                    const players = [];
+                    Object.keys(playersData).forEach(playerId => {
+                        const data = playersData[playerId];
+                        if (data.tournaments && data.tournaments[tournamentId] && data.tournaments[tournamentId] > 0) {
+                            players.push({
+                                id: playerId,
+                                name: data.name,
+                                totalPoints: data.totalPoints || 0,
+                                tournamentPoints: data.tournaments[tournamentId] || 0,
+                                teams: data.teams || [],
+                                rating: data.rating || 0,
+                                achievements: data.achievements || []
+                            });
+                        }
+                    });
+                    
+                    // Ordenar por pontuação do torneio
+                    players.sort((a, b) => b.tournamentPoints - a.tournamentPoints);
+                    
+                    renderRanking(rankingContainer, players, tournamentId);
+                } catch (error) {
+                    console.error('Erro ao carregar ranking:', error);
+                    rankingContainer.innerHTML = '<div class="loading">Erro ao carregar dados</div>';
+                }
+            }
+        }
+
+        async function loadGeneralRanking() {
+            const rankingContainer = document.getElementById('rankingGeral');
+            
+            try {
+                const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                const playersData = snapshot.val() || {};
+                
+                const players = [];
+                Object.keys(playersData).forEach(playerId => {
+                    const data = playersData[playerId];
+                    if (data.totalPoints && data.totalPoints > 0) {
+                        players.push({
+                            id: playerId,
+                            name: data.name,
+                            totalPoints: data.totalPoints || 0,
+                            tournaments: data.tournaments || {},
+                            teams: data.teams || [],
+                            rating: data.rating || 0,
+                            achievements: data.achievements || []
+                        });
+                    }
+                });
+                
+                // Ordenar por pontuação total
+                players.sort((a, b) => b.totalPoints - a.totalPoints);
+                
+                renderGeneralRanking(rankingContainer, players);
+            } catch (error) {
+                console.error('Erro ao carregar ranking geral:', error);
+                rankingContainer.innerHTML = '<div class="loading">Erro ao carregar dados</div>';
+            }
+        }
+
+        function renderRanking(container, players, tournamentId) {
+            if (players.length === 0) {
+                container.innerHTML = '<div class="loading">Nenhum jogador registrado neste torneio</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            players.forEach((player, index) => {
+                const div = document.createElement('div');
+                div.className = 'player-card';
+                div.innerHTML = `
+                    <div class="player-info">
+                        <h3>#${index + 1} - ${player.name}</h3>
+                        <div class="rating">
+                            ${'★'.repeat(Math.floor(player.rating))}${'☆'.repeat(5 - Math.floor(player.rating))}
+                            (${player.rating.toFixed(1)})
+                        </div>
+                    </div>
+                    <div class="player-stats">
+                        <div class="tournament-points">Torneio: ${player.tournamentPoints}</div>
+                        <div class="points">Total: ${player.totalPoints}</div>
+                    </div>
+                `;
+                div.onclick = () => showPlayerDetails(player);
+                container.appendChild(div);
+            });
+        }
+
+        function renderGeneralRanking(container, players) {
+            if (players.length === 0) {
+                container.innerHTML = '<div class="loading">Nenhum jogador registrado</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            players.forEach((player, index) => {
+                const div = document.createElement('div');
+                div.className = 'player-card';
+                
+                // Criar lista de pontos por torneio
+                let tournamentDetails = '';
+                Object.keys(player.tournaments).forEach(tournament => {
+                    const tournamentName = {
+                        'torneio1': 'Alpha',
+                        'torneio2': 'Beta',
+                        'torneio3': 'Gamma',
+                        'torneio4': 'Delta'
+                    }[tournament] || tournament;
+                    
+                    if (player.tournaments[tournament] > 0) {
+                        tournamentDetails += `<div class="tournament-points">${tournamentName}: ${player.tournaments[tournament]}</div>`;
+                    }
+                });
+                
+                div.innerHTML = `
+                    <div class="player-info">
+                        <h3>#${index + 1} - ${player.name}</h3>
+                        <div class="rating">
+                            ${'★'.repeat(Math.floor(player.rating))}${'☆'.repeat(5 - Math.floor(player.rating))}
+                            (${player.rating.toFixed(1)})
+                        </div>
+                        <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            ${tournamentDetails}
+                        </div>
+                    </div>
+                    <div class="player-stats">
+                        <div class="points">Total: ${player.totalPoints}</div>
+                    </div>
+                `;
+                div.onclick = () => showPlayerDetails(player);
+                container.appendChild(div);
+            });
+        }
+
+        // Mostrar detalhes do jogador
+        async function showPlayerDetails(player) {
+            const modal = document.getElementById('playerModal');
+            const detailsContainer = document.getElementById('playerDetails');
+            
+            let teamsHtml = '';
+            if (player.teams && player.teams.length > 0) {
+                // Ordenar times por curtidas (mais curtido no topo)
+                const sortedTeams = [...player.teams].sort((a, b) => (b.likes || 0) - (a.likes || 0));
+                
+                teamsHtml = `
+                    <div class="profile-content-section">
+                        <h3 class="section-title">⚔️ Times Usados por ${player.name} <span style="color: #666; font-size: 0.9rem;">(${player.teams.length} times registrados)</span></h3>
+                        <div class="teams-container">
+                `;
+                
+                for (let team of sortedTeams) {
+                    const isLiked = currentUser && team.likedBy && team.likedBy.includes(currentUser.uid);
+                    const pokemonTeamHtml = await renderPokemonTeamInline(team.pokemon);
+                    teamsHtml += `
+                        <div class="team-card ${sortedTeams[0].id === team.id ? 'most-popular' : ''}">
+                            <div class="team-header">
+                                <h4>${team.name} ${sortedTeams[0].id === team.id ? '👑' : ''}</h4>
+                                <div class="team-stats">
+                                    <span class="likes-count">${team.likes || 0} curtidas</span>
+                                    ${currentUser ? `<button class="like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${player.id}', '${team.id}')" title="${isLiked ? 'Descurtir' : 'Curtir'}">❤️</button>` : ''}
+                                </div>
+                            </div>
+                            <div class="pokemon-team-grid">
+                                ${pokemonTeamHtml}
+                            </div>
+                            ${team.submittedBy ? '<div class="team-author">Reportado por usuário</div>' : ''}
+                        </div>
+                    `;
+                }
+                
+                teamsHtml += `
+                        </div>
+                    </div>
+                `;
+            } else {
+                teamsHtml = `
+                    <div class="profile-content-section">
+                        <h3 class="section-title">⚔️ Times Usados por ${player.name}</h3>
+                        <p class="no-teams">Nenhum time registrado ainda. Seja o primeiro a adicionar um time que este jogador usou contra você!</p>
+                    </div>
+                `;
+            }
+            
+            detailsContainer.innerHTML = `
+                <div class="modern-profile-container">
+                    <div class="profile-header-card">
+                        <div class="profile-avatar">
+                            <div class="avatar-circle">
+                                <span class="avatar-initial">${player.name.charAt(0).toUpperCase()}</span>
+                            </div>
+                        </div>
+                        <div class="profile-main-info">
+                            <h2 class="profile-name">${player.name}</h2>
+                            <div class="profile-position">#${await getPlayerPosition(player.id)} • ${player.totalPoints} pontos</div>
+                            <div class="profile-rating">
+                                ${'★'.repeat(Math.floor(player.rating || 0))}${'☆'.repeat(5 - Math.floor(player.rating || 0))} 
+                                <span class="rating-value">(${(player.rating || 0).toFixed(1)})</span>
+                            </div>
+                        </div>
+                        <div class="profile-stats-mini">
+                            <div class="stat-mini">
+                                <div class="stat-mini-value">${(player.achievements || []).length}</div>
+                                <div class="stat-mini-label">Conquistas</div>
+                            </div>
+                            <div class="stat-mini">
+                                <div class="stat-mini-value">${(player.teams || []).length}</div>
+                                <div class="stat-mini-label">Times</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-content-grid">
+                        <div class="profile-card">
+                            <div class="card-header">
+                                <h3>🏆 Torneios</h3>
+                            </div>
+                            <div class="tournaments-grid">
+                                <div class="tournament-item">
+                                    <div class="tournament-name" id="profile-tournament1-name">League Challenge</div>
+                                    <div class="tournament-points">${player.tournaments?.torneio1 || 0}</div>
+                                    <div class="tournament-limit" id="profile-tournament1-limit">/50</div>
+                                </div>
+                                <div class="tournament-item">
+                                    <div class="tournament-name" id="profile-tournament2-name">League Cup</div>
+                                    <div class="tournament-points">${player.tournaments?.torneio2 || 0}</div>
+                                    <div class="tournament-limit" id="profile-tournament2-limit">/30</div>
+                                </div>
+                                <div class="tournament-item">
+                                    <div class="tournament-name" id="profile-tournament3-name">Regional</div>
+                                    <div class="tournament-points">${player.tournaments?.torneio3 || 0}</div>
+                                    <div class="tournament-limit" id="profile-tournament3-limit">/40</div>
+                                </div>
+                                <div class="tournament-item">
+                                    <div class="tournament-name" id="profile-tournament4-name">Internacional</div>
+                                    <div class="tournament-points">${player.tournaments?.torneio4 || 0}</div>
+                                    <div class="tournament-limit" id="profile-tournament4-limit">/25</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        ${renderModernAchievements(player.achievements || [])}
+                        
+                        ${currentUser ? `
+                            <div class="profile-card">
+                                <div class="card-header">
+                                    <h3>⭐ Avaliação</h3>
+                                </div>
+                                <div class="rating-interactive">
+                                    ${renderRatingStars(player.rating || 0, player.id)}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    ${teamsHtml}
+                    
+                    ${currentUser ? `
+                        <div class="add-team-section">
+                            <button type="button" class="btn add-team-toggle-btn" onclick="toggleAddTeamForm()">
+                                ➕ Adicionar Time que ${player.name} Usou Contra Você
+                            </button>
+                            <div id="addTeamForm" class="add-team-form" style="display: none;">
+                                <h3>📝 Novo Time de ${player.name}</h3>
+                                <form onsubmit="submitOpponentTeam(event, '${player.id}')">
+                                    <div class="form-group">
+                                        <label>Nome do time que ${player.name} usou:</label>
+                                        <input type="text" id="opponentTeamName" placeholder="Ex: Time Dragão, Balanced Team, etc." required>
+                                    </div>
+                                    <div id="opponentPokemonSelection"></div>
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-primary">Salvar Time</button>
+                                        <button type="button" class="btn btn-secondary" onclick="toggleAddTeamForm()">Cancelar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="login-prompt">
+                            <p>Faça login para adicionar times que ${player.name} usou contra você!</p>
+                            <button class="btn" onclick="showLoginModal()">Fazer Login</button>
+                        </div>
+                    `}
+                </div>
+            `;
+            
+            if (currentUser) {
+                setupOpponentPokemonSelection();
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        async function renderPokemonTeam(pokemonIds) {
+            let html = '<div class="pokemon-team">';
+            for (let id of pokemonIds) {
+                if (pokemonCache[id]) {
+                    const pokemon = pokemonCache[id];
+                    html += `
+                        <div class="pokemon-card">
+                            <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                            <div class="pokemon-name">${pokemon.name}</div>
+                        </div>
+                    `;
+                }
+            }
+            html += '</div>';
+            return html;
+        }
+
+        async function renderPokemonTeamInline(pokemonIds) {
+            console.log('Renderizando time com IDs:', pokemonIds);
+            console.log('PokemonCache size:', Object.keys(pokemonCache).length);
+            
+            let html = '';
+            for (let id of pokemonIds) {
+                if (pokemonCache[id]) {
+                    const pokemon = pokemonCache[id];
+                    html += `
+                        <div class="pokemon-mini" title="${pokemon.name}">
+                            <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                        </div>
+                    `;
+                } else {
+                    console.warn(`Pokemon com ID ${id} não encontrado no cache`);
+                    // Tentar carregar o pokemon individualmente se não estiver no cache
+                    try {
+                        const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+                        const pokemonData = await response.json();
+                        
+                        if (pokemonData.sprites.front_default) {
+                            pokemonCache[pokemonData.id] = {
+                                id: pokemonData.id,
+                                name: pokemonData.name,
+                                sprite: pokemonData.sprites.front_default,
+                                types: pokemonData.types.map(t => t.type.name)
+                            };
+                            
+                            const pokemon = pokemonCache[pokemonData.id];
+                            html += `
+                                <div class="pokemon-mini" title="${pokemon.name}">
+                                    <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                                </div>
+                            `;
+                        }
+                    } catch (error) {
+                        console.error(`Erro ao carregar Pokemon ${id}:`, error);
+                        // Mostrar placeholder para pokemon não encontrado
+                        html += `
+                            <div class="pokemon-mini pokemon-missing" title="Pokémon #${id} não encontrado">
+                                <span>?</span>
+                            </div>
+                        `;
+                    }
+                }
+            }
+            return html;
+        }
+
+        function renderRatingStars(currentRating, playerId) {
+            console.log('Renderizando estrelas para jogador:', playerId, 'rating atual:', currentRating);
+            let html = `
+                <div class="rating-instruction">Clique nas estrelas para avaliar este jogador</div>
+                <div class="rating">
+            `;
+            for (let i = 1; i <= 5; i++) {
+                const active = i <= Math.floor(currentRating) ? 'active' : '';
+                html += `<span class="star ${active}" onclick="ratePlayer('${playerId}', ${i})" title="Avaliar com ${i} estrela${i > 1 ? 's' : ''} - ${getStarDescription(i)}">★</span>`;
+            }
+            html += `
+                </div>
+                <div class="current-rating">Avaliação atual: ${currentRating.toFixed(1)}/5.0</div>
+            `;
+            console.log('HTML das estrelas gerado:', html);
+            return html;
+        }
+
+        function getStarDescription(stars) {
+            const descriptions = {
+                1: "Muito ruim",
+                2: "Ruim", 
+                3: "Regular",
+                4: "Bom",
+                5: "Excelente"
+            };
+            return descriptions[stars] || "";
+        }
+
+        function togglePointsFields() {
+            const action = document.getElementById('pointsAction').value;
+            const addFields = document.getElementById('addPointsFields');
+            const setFields = document.getElementById('setPointsFields');
+            const addPointsInput = document.getElementById('miscPoints');
+            const setPointsInput = document.getElementById('newTotalPoints');
+            
+            if (action === 'add') {
+                addFields.style.display = 'block';
+                setFields.style.display = 'none';
+                addPointsInput.required = true;
+                setPointsInput.required = false;
+            } else {
+                addFields.style.display = 'none';
+                setFields.style.display = 'block';
+                addPointsInput.required = false;
+                setPointsInput.required = true;
+            }
+        }
+
+        function renderAchievements(achievements) {
+            if (!achievements || achievements.length === 0) {
+                return `
+                    <div class="profile-content-section">
+                        <h3 class="section-title">🏆 Conquistas</h3>
+                        <div class="no-achievements">Nenhuma conquista ainda. Continue jogando para desbloquear prêmios!</div>
+                    </div>
+                `;
+            }
+
+            const achievementTemplates = {
+                'tournament_winner': { icon: '🏆', title: 'Campeão de Torneio', description: 'Venceu um torneio oficial' },
+                'tournament_runner_up': { icon: '🥈', title: 'Vice-Campeão', description: 'Ficou em 2º lugar em um torneio' },
+                'tournament_semifinalist': { icon: '🥉', title: 'Semifinalista', description: 'Chegou às semifinais de um torneio' },
+                'first_victory': { icon: '⭐', title: 'Primeira Vitória', description: 'Conquistou sua primeira vitória oficial' },
+                'streak_5': { icon: '🔥', title: '5 Vitórias Seguidas', description: 'Venceu 5 partidas consecutivas' },
+                'streak_10': { icon: '🔥', title: '10 Vitórias Seguidas', description: 'Venceu 10 partidas consecutivas' },
+                'points_milestone_50': { icon: '💯', title: '50 Pontos', description: 'Alcançou 50 pontos totais' },
+                'points_milestone_100': { icon: '💯', title: '100 Pontos', description: 'Alcançou 100 pontos totais' },
+                'team_creator': { icon: '📝', title: 'Criador de Times', description: 'Contribuiu com times para a comunidade' },
+                'community_favorite': { icon: '❤️', title: 'Favorito da Comunidade', description: 'Recebeu muitas curtidas da comunidade' },
+                'veteran_player': { icon: '🎖️', title: 'Jogador Veterano', description: 'Membro ativo da comunidade há muito tempo' }
+            };
+
+            let html = `
+                <div class="profile-content-section">
+                    <h3 class="section-title">🏆 Conquistas <span style="color: #666; font-size: 0.9rem;">(${achievements.length} desbloqueadas)</span></h3>
+                    <div class="achievements-grid">
+            `;
+
+            achievements.forEach(achievement => {
+                const template = achievementTemplates[achievement.type] || {
+                    icon: achievement.icon || '🎗️',
+                    title: achievement.title || 'Conquista Especial',
+                    description: achievement.description || 'Conquista personalizada'
+                };
+
+                html += `
+                    <div class="achievement-card earned">
+                        <div class="achievement-icon">${template.icon}</div>
+                        <div class="achievement-title">${template.title}</div>
+                        <div class="achievement-description">${template.description}</div>
+                        ${achievement.tournament ? `<div class="achievement-description">Torneio: ${achievement.tournament}</div>` : ''}
+                        <div class="achievement-date">${new Date(achievement.dateEarned).toLocaleDateString('pt-BR')}</div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            return html;
+        }
+
+        function renderModernAchievements(achievements) {
+            if (!achievements || achievements.length === 0) {
+                return `
+                    <div class="profile-card">
+                        <div class="card-header">
+                            <h3>🏆 Conquistas</h3>
+                        </div>
+                        <div class="no-content">
+                            <p>Nenhuma conquista ainda</p>
+                            <small>Continue jogando para desbloquear!</small>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="profile-card">
+                    <div class="card-header">
+                        <h3>🏆 Conquistas</h3>
+                        <span class="card-badge">${achievements.length}</span>
+                    </div>
+                    <div class="achievements-compact">
+                        ${achievements.slice(0, 3).map(achievement => {
+                            const templates = {
+                                'tournament_winner': '🏆',
+                                'tournament_runner_up': '🥈',
+                                'tournament_semifinalist': '🥉',
+                                'first_victory': '⭐',
+                                'streak_5': '🔥',
+                                'streak_10': '🔥',
+                                'points_milestone_50': '💯',
+                                'points_milestone_100': '💯',
+                                'team_creator': '📝',
+                                'community_favorite': '❤️',
+                                'veteran_player': '🎖️'
+                            };
+                            const icon = templates[achievement.type] || achievement.icon || '🎗️';
+                            return `<div class="achievement-mini" title="${achievement.type}">${icon}</div>`;
+                        }).join('')}
+                        ${achievements.length > 3 ? `<div class="achievement-more">+${achievements.length - 3}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function getPlayerPosition(playerId) {
+            try {
+                const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                const playersData = snapshot.val() || {};
+                
+                const players = [];
+                Object.keys(playersData).forEach(id => {
+                    const data = playersData[id];
+                    if (data.totalPoints && data.totalPoints > 0) {
+                        players.push({
+                            id: id,
+                            totalPoints: data.totalPoints || 0
+                        });
+                    }
+                });
+                
+                players.sort((a, b) => b.totalPoints - a.totalPoints);
+                const position = players.findIndex(p => p.id === playerId) + 1;
+                return position || '-';
+            } catch (error) {
+                return '-';
+            }
+        }
+
+        async function ratePlayer(playerId, rating) {
+            console.log('Tentando avaliar jogador:', playerId, 'com rating:', rating);
+            console.log('Current user:', currentUser);
+            
+            if (!currentUser) {
+                alert('Você precisa estar logado para avaliar um jogador!');
+                return;
+            }
+            
+            try {
+                console.log('Salvando avaliação...');
+                // Salvar avaliação individual
+                await database.ref(`${COLLECTION_NAME}/ratings/${playerId}/${currentUser.uid}`).set({
+                    rating: rating,
+                    userId: currentUser.uid,
+                    userEmail: currentUser.email,
+                    timestamp: new Date().toISOString()
+                });
+                
+                console.log('Avaliação salva, recalculando média...');
+                // Recalcular média
+                const ratingsSnapshot = await database.ref(`${COLLECTION_NAME}/ratings/${playerId}`).once('value');
+                const ratingsData = ratingsSnapshot.val() || {};
+                
+                let totalRating = 0;
+                let count = 0;
+                
+                Object.values(ratingsData).forEach(ratingData => {
+                    totalRating += ratingData.rating;
+                    count++;
+                });
+                
+                const averageRating = count > 0 ? totalRating / count : 0;
+                console.log('Nova média calculada:', averageRating);
+                
+                await database.ref(`${COLLECTION_NAME}/players/${playerId}/rating`).set(averageRating);
+                
+                // Recarregar dados
+                loadRankings();
+                
+                // Atualizar stars na modal
+                document.querySelectorAll('.star').forEach((star, index) => {
+                    star.classList.toggle('active', index < rating);
+                });
+                
+                alert(`Avaliação de ${rating} estrelas salva com sucesso!`);
+                
+            } catch (error) {
+                console.error('Erro ao avaliar jogador:', error);
+                alert('Erro ao avaliar jogador: ' + error.message);
+            }
+        }
+
+        async function toggleLike(playerId, teamId) {
+            if (!currentUser) return;
+            
+            try {
+                const playerSnapshot = await database.ref(`${COLLECTION_NAME}/players/${playerId}`).once('value');
+                const playerData = playerSnapshot.val();
+                
+                if (!playerData) return;
+                
+                const teams = playerData.teams || [];
+                const teamIndex = teams.findIndex(t => t.id === teamId);
+                
+                if (teamIndex !== -1) {
+                    const team = teams[teamIndex];
+                    const likedBy = team.likedBy || [];
+                    const userIndex = likedBy.indexOf(currentUser.uid);
+                    
+                    if (userIndex > -1) {
+                        likedBy.splice(userIndex, 1);
+                        team.likes = Math.max((team.likes || 1) - 1, 0);
+                    } else {
+                        likedBy.push(currentUser.uid);
+                        team.likes = (team.likes || 0) + 1;
+                    }
+                    
+                    team.likedBy = likedBy;
+                    teams[teamIndex] = team;
+                    
+                    await database.ref(`${COLLECTION_NAME}/players/${playerId}/teams`).set(teams);
+                    
+                    // Recarregar modal
+                    const updatedSnapshot = await database.ref(`${COLLECTION_NAME}/players/${playerId}`).once('value');
+                    showPlayerDetails({ id: playerId, ...updatedSnapshot.val() });
+                }
+            } catch (error) {
+                console.error('Erro ao curtir time:', error);
+                alert('Erro ao curtir time: ' + error.message);
+            }
+        }
+
+        // Configurações de Torneios
+        let tournamentsConfig = {
+            torneio1: { name: "League Challenge", limit: 50 },
+            torneio2: { name: "League Cup", limit: 30 },
+            torneio3: { name: "Regional", limit: 40 },
+            torneio4: { name: "Internacional", limit: 25 }
+        };
+
+        async function loadTournamentsConfig() {
+            try {
+                const snapshot = await database.ref(`${COLLECTION_NAME}/tournaments_config`).once('value');
+                const config = snapshot.val();
+                
+                if (config) {
+                    tournamentsConfig = config;
+                    updateTournamentSelects();
+                    updateTournamentConfigForm();
+                }
+            } catch (error) {
+                console.error('Erro ao carregar configurações dos torneios:', error);
+            }
+        }
+
+        function updateTournamentSelects() {
+            // Atualizar select de torneio no formulário de pontos
+            const tournamentSelect = document.getElementById('tournament');
+            if (tournamentSelect) {
+                tournamentSelect.innerHTML = `
+                    <option value="torneio1">${tournamentsConfig.torneio1.name} (Limite: ${tournamentsConfig.torneio1.limit})</option>
+                    <option value="torneio2">${tournamentsConfig.torneio2.name} (Limite: ${tournamentsConfig.torneio2.limit})</option>
+                    <option value="torneio3">${tournamentsConfig.torneio3.name} (Limite: ${tournamentsConfig.torneio3.limit})</option>
+                    <option value="torneio4">${tournamentsConfig.torneio4.name} (Limite: ${tournamentsConfig.torneio4.limit})</option>
+                `;
+            }
+
+            // Atualizar select de torneio no formulário de conquistas
+            const achievementTournamentSelect = document.getElementById('achievementTournament');
+            if (achievementTournamentSelect) {
+                achievementTournamentSelect.innerHTML = `
+                    <option value="">Não específico</option>
+                    <option value="torneio1">${tournamentsConfig.torneio1.name}</option>
+                    <option value="torneio2">${tournamentsConfig.torneio2.name}</option>
+                    <option value="torneio3">${tournamentsConfig.torneio3.name}</option>
+                    <option value="torneio4">${tournamentsConfig.torneio4.name}</option>
+                `;
+            }
+
+            // Atualizar botões das abas
+            const tabButtons = {
+                'tab-torneio1': tournamentsConfig.torneio1.name,
+                'tab-torneio2': tournamentsConfig.torneio2.name,
+                'tab-torneio3': tournamentsConfig.torneio3.name,
+                'tab-torneio4': tournamentsConfig.torneio4.name
+            };
+
+            Object.keys(tabButtons).forEach(buttonId => {
+                const button = document.getElementById(buttonId);
+                if (button) {
+                    button.textContent = tabButtons[buttonId];
+                }
+            });
+
+            // Atualizar títulos dos rankings
+            const rankingTitles = {
+                'ranking-title-torneio1': `Ranking - ${tournamentsConfig.torneio1.name}`,
+                'ranking-title-torneio2': `Ranking - ${tournamentsConfig.torneio2.name}`,
+                'ranking-title-torneio3': `Ranking - ${tournamentsConfig.torneio3.name}`,
+                'ranking-title-torneio4': `Ranking - ${tournamentsConfig.torneio4.name}`
+            };
+
+            Object.keys(rankingTitles).forEach(titleId => {
+                const title = document.getElementById(titleId);
+                if (title) {
+                    title.textContent = rankingTitles[titleId];
+                }
+            });
+
+            // Atualizar limites de pontos
+            const limits = {
+                'limit-torneio1': `Limite de Pontos: ${tournamentsConfig.torneio1.limit}`,
+                'limit-torneio2': `Limite de Pontos: ${tournamentsConfig.torneio2.limit}`,
+                'limit-torneio3': `Limite de Pontos: ${tournamentsConfig.torneio3.limit}`,
+                'limit-torneio4': `Limite de Pontos: ${tournamentsConfig.torneio4.limit}`
+            };
+
+            Object.keys(limits).forEach(limitId => {
+                const limit = document.getElementById(limitId);
+                if (limit) {
+                    limit.textContent = limits[limitId];
+                }
+            });
+        }
+
+        function updateTournamentConfigForm() {
+            document.getElementById('tournament1Name').value = tournamentsConfig.torneio1.name;
+            document.getElementById('tournament1Limit').value = tournamentsConfig.torneio1.limit;
+            document.getElementById('tournament2Name').value = tournamentsConfig.torneio2.name;
+            document.getElementById('tournament2Limit').value = tournamentsConfig.torneio2.limit;
+            document.getElementById('tournament3Name').value = tournamentsConfig.torneio3.name;
+            document.getElementById('tournament3Limit').value = tournamentsConfig.torneio3.limit;
+            document.getElementById('tournament4Name').value = tournamentsConfig.torneio4.name;
+            document.getElementById('tournament4Limit').value = tournamentsConfig.torneio4.limit;
+        }
+
+        // Painel Admin
+        function showAdminPanel() {
+            if (!isAdmin) return;
+            document.getElementById('adminModal').style.display = 'block';
+        }
+
+        document.getElementById('pointsForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const playerName = document.getElementById('playerName').value;
+            const newTotalPoints = parseInt(document.getElementById('newPoints').value);
+            const tournamentId = document.getElementById('tournament').value;
+            
+            try {
+                // Buscar jogador existente
+                const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                const playersData = snapshot.val() || {};
+                
+                let playerId = null;
+                let playerData = null;
+                
+                // Procurar jogador pelo nome
+                Object.keys(playersData).forEach(id => {
+                    if (playersData[id].name === playerName) {
+                        playerId = id;
+                        playerData = playersData[id];
+                    }
+                });
+                
+                if (!playerData) {
+                    // Criar novo jogador
+                    const limit = TOURNAMENT_LIMITS[tournamentId];
+                    const tournamentPoints = Math.min(newTotalPoints, limit);
+                    
+                    const newPlayerRef = database.ref(`${COLLECTION_NAME}/players`).push();
+                    await newPlayerRef.set({
+                        name: playerName,
+                        totalPoints: tournamentPoints,
+                        tournaments: { [tournamentId]: tournamentPoints },
+                        teams: [],
+                        rating: 0
+                    });
+                    
+                    alert('Jogador criado com sucesso!');
+                } else {
+                    // Atualizar jogador existente
+                    const currentTotalPoints = playerData.totalPoints || 0;
+                    const currentTournamentPoints = playerData.tournaments?.[tournamentId] || 0;
+                    
+                    // Calcular a diferença (pontos ganhos)
+                    const pointsEarned = newTotalPoints - currentTotalPoints;
+                    
+                    if (pointsEarned <= 0) {
+                        alert('A nova pontuação deve ser maior que a atual!');
+                        return;
+                    }
+                    
+                    // Aplicar limite do torneio
+                    const limit = TOURNAMENT_LIMITS[tournamentId];
+                    const currentPointsInTournament = currentTournamentPoints;
+                    const maxAdditionalPoints = limit - currentPointsInTournament;
+                    
+                    if (maxAdditionalPoints <= 0) {
+                        alert(`Este jogador já atingiu o limite de ${limit} pontos no torneio selecionado!`);
+                        return;
+                    }
+                    
+                    // Calcular quantos pontos podem ser adicionados ao torneio
+                    const pointsToAddToTournament = Math.min(pointsEarned, maxAdditionalPoints);
+                    const newTournamentPoints = currentPointsInTournament + pointsToAddToTournament;
+                    
+                    // Atualizar dados do jogador
+                    const updatedTournaments = { ...playerData.tournaments };
+                    updatedTournaments[tournamentId] = newTournamentPoints;
+                    
+                    await database.ref(`${COLLECTION_NAME}/players/${playerId}`).update({
+                        totalPoints: newTotalPoints,
+                        tournaments: updatedTournaments
+                    });
+                    
+                    if (pointsEarned > pointsToAddToTournament) {
+                        alert(`Pontuação atualizada! Foram adicionados ${pointsToAddToTournament} pontos ao torneio (${pointsEarned - pointsToAddToTournament} pontos descartados por limite).`);
+                    } else {
+                        alert('Pontuação atualizada com sucesso!');
+                    }
+                }
+                
+                document.getElementById('pointsForm').reset();
+                loadRankings();
+                
+            } catch (error) {
+                console.error('Erro ao atualizar pontuação:', error);
+                alert('Erro ao atualizar pontuação: ' + error.message);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const createPlayerForm = document.getElementById('createPlayerForm');
+            if (createPlayerForm) {
+                createPlayerForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    const name = document.getElementById('newPlayerName').value;
+                    const points = parseInt(document.getElementById('newPlayerPoints').value);
+                    try {
+                        // Verificar se jogador já existe
+                        const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                        const playersData = snapshot.val() || {};
+                        
+                        let playerExists = false;
+                        Object.values(playersData).forEach(player => {
+                            if (player.name === name) {
+                                playerExists = true;
+                            }
+                        });
+                        
+                        if (playerExists) {
+                            alert('Já existe um jogador com esse nome!');
+                            return;
+                        }
+                        
+                        const tournaments = {
+                            torneio1: 0,
+                            torneio2: 0,
+                            torneio3: 0,
+                            torneio4: 0
+                        };
+                        
+                        const newPlayerRef = database.ref(`${COLLECTION_NAME}/players`).push();
+                        await newPlayerRef.set({
+                            name: name,
+                            totalPoints: points,
+                            tournaments: tournaments,
+                            teams: [],
+                            rating: 0,
+                            achievements: []
+                        });
+                        
+                        alert('Jogador criado com sucesso!');
+                        document.getElementById('createPlayerForm').reset();
+                        loadRankings();
+                    } catch (error) {
+                        console.error('Erro ao criar jogador:', error);
+                        alert('Erro ao criar jogador: ' + error.message);
+                    }
+                });
+            }
+
+            // Listener para mudança no tipo de conquista
+            const achievementType = document.getElementById('achievementType');
+            if (achievementType) {
+                achievementType.addEventListener('change', function() {
+                    const customFields = document.getElementById('customAchievementFields');
+                    if (this.value === 'custom') {
+                        customFields.style.display = 'block';
+                    } else {
+                        customFields.style.display = 'none';
+                    }
+                });
+            }
+
+            // Form para gerenciar conquistas
+            const achievementForm = document.getElementById('achievementForm');
+            if (achievementForm) {
+                achievementForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    const playerName = document.getElementById('achievementPlayerName').value;
+                    const achievementType = document.getElementById('achievementType').value;
+                    const tournament = document.getElementById('achievementTournament').value;
+
+                    try {
+                        // Buscar jogador
+                        const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                        const playersData = snapshot.val() || {};
+                        
+                        let playerId = null;
+                        let playerData = null;
+                        
+                        Object.keys(playersData).forEach(id => {
+                            if (playersData[id].name === playerName) {
+                                playerId = id;
+                                playerData = playersData[id];
+                            }
+                        });
+                        
+                        if (!playerData) {
+                            alert('Jogador não encontrado!');
+                            return;
+                        }
+
+                        const achievements = playerData.achievements || [];
+                        
+                        // Verificar se já tem essa conquista
+                        const existingAchievement = achievements.find(a => 
+                            a.type === achievementType && 
+                            (!tournament || a.tournament === tournament)
+                        );
+                        
+                        if (existingAchievement) {
+                            alert('Este jogador já possui essa conquista!');
+                            return;
+                        }
+
+                        let newAchievement = {
+                            type: achievementType,
+                            dateEarned: new Date().toISOString()
+                        };
+
+                        if (tournament) {
+                            newAchievement.tournament = tournament;
+                        }
+
+                        // Se for conquista personalizada, adicionar campos customizados
+                        if (achievementType === 'custom') {
+                            newAchievement.title = document.getElementById('customTitle').value;
+                            newAchievement.description = document.getElementById('customDescription').value;
+                            newAchievement.icon = document.getElementById('customIcon').value;
+                        }
+
+                        achievements.push(newAchievement);
+                        
+                        await database.ref(`${COLLECTION_NAME}/players/${playerId}/achievements`).set(achievements);
+                        
+                        alert('Conquista concedida com sucesso!');
+                        achievementForm.reset();
+                        document.getElementById('customAchievementFields').style.display = 'none';
+                        
+                    } catch (error) {
+                        console.error('Erro ao conceder conquista:', error);
+                        alert('Erro ao conceder conquista: ' + error.message);
+                    }
+                });
+            }
+
+            // Form para configurar torneios
+            const tournamentConfigForm = document.getElementById('tournamentConfigForm');
+            if (tournamentConfigForm) {
+                tournamentConfigForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    try {
+                        // Salvar configurações dos torneios no Firebase
+                        const tournamentsConfig = {
+                            torneio1: {
+                                name: document.getElementById('tournament1Name').value,
+                                limit: parseInt(document.getElementById('tournament1Limit').value)
+                            },
+                            torneio2: {
+                                name: document.getElementById('tournament2Name').value,
+                                limit: parseInt(document.getElementById('tournament2Limit').value)
+                            },
+                            torneio3: {
+                                name: document.getElementById('tournament3Name').value,
+                                limit: parseInt(document.getElementById('tournament3Limit').value)
+                            },
+                            torneio4: {
+                                name: document.getElementById('tournament4Name').value,
+                                limit: parseInt(document.getElementById('tournament4Limit').value)
+                            }
+                        };
+                        
+                        await database.ref(`${COLLECTION_NAME}/tournaments_config`).set(tournamentsConfig);
+                        
+                        alert('Configurações dos torneios salvas com sucesso!');
+                        
+                        // Atualizar os selects de torneio
+                        updateTournamentSelects();
+                        
+                        // Recarregar rankings para mostrar nomes atualizados
+                        loadRankings();
+                        
+                    } catch (error) {
+                        console.error('Erro ao salvar configurações:', error);
+                        alert('Erro ao salvar configurações: ' + error.message);
+                    }
+                });
+            }
+
+            // Form para adicionar pontos diversos/lojinha
+            const miscPointsForm = document.getElementById('miscPointsForm');
+            if (miscPointsForm) {
+                miscPointsForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const playerName = document.getElementById('miscPlayerName').value;
+                    const action = document.getElementById('pointsAction').value;
+                    const reason = document.getElementById('miscReason').value;
+                    
+                    let pointsToAdd = 0;
+                    let newTotal = 0;
+                    
+                    if (action === 'add') {
+                        pointsToAdd = parseInt(document.getElementById('miscPoints').value);
+                    } else {
+                        newTotal = parseInt(document.getElementById('newTotalPoints').value);
+                    }
+                    
+                    try {
+                        // Buscar jogador
+                        const snapshot = await database.ref(`${COLLECTION_NAME}/players`).once('value');
+                        const playersData = snapshot.val() || {};
+                        
+                        let playerId = null;
+                        let playerData = null;
+                        
+                        Object.keys(playersData).forEach(id => {
+                            if (playersData[id].name === playerName) {
+                                playerId = id;
+                                playerData = playersData[id];
+                            }
+                        });
+                        
+                        if (!playerData) {
+                            alert('Jogador não encontrado!');
+                            return;
+                        }
+                        
+                        const currentTotal = playerData.totalPoints || 0;
+                        let finalTotal;
+                        let changeDescription;
+                        
+                        if (action === 'add') {
+                            finalTotal = currentTotal + pointsToAdd;
+                            changeDescription = `+${pointsToAdd} pontos adicionados`;
+                        } else {
+                            finalTotal = newTotal;
+                            const difference = newTotal - currentTotal;
+                            if (difference >= 0) {
+                                changeDescription = `+${difference} pontos (ajuste para ${newTotal})`;
+                            } else {
+                                changeDescription = `${difference} pontos (ajuste para ${newTotal})`;
+                            }
+                        }
+                        
+                        // Atualizar pontuação total
+                        await database.ref(`${COLLECTION_NAME}/players/${playerId}/totalPoints`).set(finalTotal);
+                        
+                        // Registrar histórico de pontos diversos
+                        const miscHistory = playerData.miscPointsHistory || [];
+                        miscHistory.push({
+                            action: action,
+                            points: action === 'add' ? pointsToAdd : newTotal,
+                            previousTotal: currentTotal,
+                            newTotal: finalTotal,
+                            change: finalTotal - currentTotal,
+                            reason: reason,
+                            date: new Date().toISOString(),
+                            addedBy: currentUser.email
+                        });
+                        
+                        await database.ref(`${COLLECTION_NAME}/players/${playerId}/miscPointsHistory`).set(miscHistory);
+                        
+                        alert(`Pontuação atualizada para ${playerName}!\n${changeDescription}\nTotal anterior: ${currentTotal}\nTotal atual: ${finalTotal}`);
+                        miscPointsForm.reset();
+                        
+                        // Reset para estado inicial
+                        document.getElementById('pointsAction').value = 'add';
+                        togglePointsFields();
+                        
+                        // Recarregar rankings
+                        loadRankings();
+                        
+                    } catch (error) {
+                        console.error('Erro ao atualizar pontos:', error);
+                        alert('Erro ao atualizar pontos: ' + error.message);
+                    }
+                });
+            }
+
+            loadAllPokemon();
+        });
+
+        function setupOpponentPokemonSelection() {
+            // Reset completo antes de configurar
+            selectedTeamPokemon = [];
+            pokemonDisplayOffset = 50;
+            refreshingGrid = false;
+            selectingPokemon = false;
+            
+            const container = document.getElementById('opponentPokemonSelection');
+            container.innerHTML = `
+                <div class="pokemon-selection-header">
+                    <h4>🎯 Selecione os 6 Pokémon do time</h4>
+                    <div class="progress-indicator">
+                        <span id="selectionProgress">0/6 selecionados</span>
+                    </div>
+                </div>
+                
+                <div class="search-filters-card">
+                    <div class="search-section">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="globalPokemonSearch" placeholder="Buscar Pokémon..." onkeyup="globalPokemonSearch()">
+                        </div>
+                    </div>
+                    
+                    <div class="filters-section">
+                        <div class="filter-item">
+                            <span class="filter-label">Tipo:</span>
+                            <select id="typeFilter">
+                                <option value="">Todos os tipos</option>
+                                <option value="normal">Normal</option>
+                                <option value="fire">Fogo</option>
+                                <option value="water">Água</option>
+                                <option value="electric">Elétrico</option>
+                                <option value="grass">Grama</option>
+                                <option value="ice">Gelo</option>
+                                <option value="fighting">Lutador</option>
+                                <option value="poison">Veneno</option>
+                                <option value="ground">Terra</option>
+                                <option value="flying">Voador</option>
+                                <option value="psychic">Psíquico</option>
+                                <option value="bug">Inseto</option>
+                                <option value="rock">Pedra</option>
+                                <option value="ghost">Fantasma</option>
+                                <option value="dragon">Dragão</option>
+                                <option value="dark">Sombrio</option>
+                                <option value="steel">Aço</option>
+                                <option value="fairy">Fada</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-item">
+                            <span class="filter-label">Geração:</span>
+                            <select id="generationFilter">
+                                <option value="">Todas</option>
+                                <option value="1-151">Gen 1</option>
+                                <option value="152-251">Gen 2</option>
+                                <option value="252-386">Gen 3</option>
+                                <option value="387-493">Gen 4</option>
+                                <option value="494-649">Gen 5</option>
+                                <option value="650-721">Gen 6</option>
+                                <option value="722-809">Gen 7</option>
+                                <option value="810-905">Gen 8</option>
+                                <option value="906-1010">Gen 9</option>
+                            </select>
+                        </div>
+                        
+                        <button type="button" class="btn-search" onclick="filterPokemon()">
+                            🔍 Buscar
+                        </button>
+                        
+                        <button type="button" class="clear-filters-btn" onclick="clearFilters()">
+                            Limpar
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="selected-team-preview" id="selectedTeamPreview">
+                    <!-- Time selecionado aparecerá aqui -->
+                </div>
+                
+                <div class="pokemon-grid-container">
+                    <div class="pokemon-grid" id="pokemonGrid"></div>
+                </div>
+            `;
+            
+            displayAllPokemon();
+            updateSelectedTeamPreview();
+            updateProgressIndicator();
+        }
+
+        function displayAllPokemon() {
+            const grid = document.getElementById('pokemonGrid');
+            if (!grid) return;
+            
+            // Limpar completamente antes de renderizar
+            grid.innerHTML = '';
+            
+            // Reset do offset para evitar duplicação
+            pokemonDisplayOffset = 50;
+            
+            // Verificar se allPokemon está carregado
+            if (!allPokemon || allPokemon.length === 0) {
+                grid.innerHTML = '<div class="no-results">Carregando Pokémon...</div>';
+                return;
+            }
+            
+            // Mostrar apenas os primeiros 50 Pokémon inicialmente
+            const pokemonToShow = allPokemon.slice(0, 50);
+            
+            pokemonToShow.forEach(pokemon => {
+                const div = document.createElement('div');
+                const isSelected = selectedTeamPokemon.find(p => p.id === pokemon.id);
+                div.className = `pokemon-selection-card ${isSelected ? 'selected' : ''}`;
+                div.innerHTML = `
+                    <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                    <div class="pokemon-name">${pokemon.name}</div>
+                    ${isSelected ? '<div class="selected-indicator">✓</div>' : ''}
+                `;
+                div.onclick = () => selectPokemonForTeam(pokemon);
+                grid.appendChild(div);
+            });
+            
+            // Adicionar botão para carregar mais apenas se há mais pokémon
+            if (allPokemon.length > 50) {
+                const loadMoreBtn = document.createElement('button');
+                loadMoreBtn.type = 'button';
+                loadMoreBtn.className = 'btn load-more-btn';
+                loadMoreBtn.textContent = 'Carregar mais Pokémon';
+                loadMoreBtn.onclick = () => loadMorePokemon();
+                grid.appendChild(loadMoreBtn);
+            }
+        }
+
+        let selectedTeamPokemon = [];
+        let pokemonDisplayOffset = 50;
+
+        function loadMorePokemon() {
+            const grid = document.getElementById('pokemonGrid');
+            if (!grid) return;
+            
+            const loadMoreBtn = grid.querySelector('.load-more-btn');
+            
+            // Remover botão temporariamente
+            if (loadMoreBtn) loadMoreBtn.remove();
+            
+            // Verificar se ainda há pokémon para carregar
+            if (pokemonDisplayOffset >= allPokemon.length) {
+                return;
+            }
+            
+            // Adicionar mais 50 Pokémon
+            const pokemonToShow = allPokemon.slice(pokemonDisplayOffset, pokemonDisplayOffset + 50);
+            
+            pokemonToShow.forEach(pokemon => {
+                // Verificar se já existe antes de adicionar
+                const existingCard = Array.from(grid.children).find(child => {
+                    const img = child.querySelector('img');
+                    return img && img.alt === pokemon.name;
+                });
+                
+                if (!existingCard) {
+                    const div = document.createElement('div');
+                    const isSelected = selectedTeamPokemon.find(p => p.id === pokemon.id);
+                    div.className = `pokemon-selection-card ${isSelected ? 'selected' : ''}`;
+                    div.innerHTML = `
+                        <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                        <div class="pokemon-name">${pokemon.name}</div>
+                        ${isSelected ? '<div class="selected-indicator">✓</div>' : ''}
+                    `;
+                    div.onclick = () => selectPokemonForTeam(pokemon);
+                    grid.appendChild(div);
+                }
+            });
+            
+            pokemonDisplayOffset += 50;
+            
+            // Adicionar botão novamente se ainda há mais Pokémon
+            if (pokemonDisplayOffset < allPokemon.length) {
+                const newLoadMoreBtn = document.createElement('button');
+                newLoadMoreBtn.type = 'button';
+                newLoadMoreBtn.className = 'btn load-more-btn';
+                newLoadMoreBtn.textContent = 'Carregar mais Pokémon';
+                newLoadMoreBtn.onclick = () => loadMorePokemon();
+                grid.appendChild(newLoadMoreBtn);
+            }
+        }
+
+        let selectingPokemon = false; // Flag para evitar duplo clique
+        let refreshingGrid = false; // Flag para evitar múltiplas atualizações
+
+        function selectPokemonForTeam(pokemon) {
+            if (selectingPokemon) return; // Evitar duplo clique
+            selectingPokemon = true;
+            
+            setTimeout(() => { selectingPokemon = false; }, 500); // Reset após 500ms
+            
+            if (selectedTeamPokemon.length >= 6) {
+                alert('Você já selecionou 6 Pokémon!');
+                selectingPokemon = false;
+                return;
+            }
+            
+            if (selectedTeamPokemon.find(p => p.id === pokemon.id)) {
+                alert('Este Pokémon já foi selecionado!');
+                selectingPokemon = false;
+                return;
+            }
+            
+            selectedTeamPokemon.push(pokemon);
+            updateSelectedPokemonDisplay();
+            
+            // Atualizar apenas o elemento específico ao invés de toda a grid
+            updatePokemonCardSelection(pokemon.id, true);
+        }
+
+        function updatePokemonCardSelection(pokemonId, isSelected) {
+            const cards = document.querySelectorAll('.pokemon-selection-card');
+            cards.forEach(card => {
+                const img = card.querySelector('img');
+                if (img && img.alt.includes(pokemonId)) {
+                    if (isSelected) {
+                        card.classList.add('selected');
+                        if (!card.querySelector('.selected-indicator')) {
+                            card.innerHTML += '<div class="selected-indicator">✓</div>';
+                        }
+                    } else {
+                        card.classList.remove('selected');
+                        const indicator = card.querySelector('.selected-indicator');
+                        if (indicator) indicator.remove();
+                    }
+                }
+            });
+        }
+
+        function removePokemonFromTeam(pokemonId) {
+            selectedTeamPokemon = selectedTeamPokemon.filter(p => p.id !== pokemonId);
+            updateSelectedPokemonDisplay();
+            
+            // Atualizar apenas o elemento específico
+            updatePokemonCardSelection(pokemonId, false);
+        }
+
+        function refreshPokemonGrid() {
+            if (refreshingGrid) return; // Evitar múltiplas atualizações
+            refreshingGrid = true;
+            
+            setTimeout(() => { refreshingGrid = false; }, 300);
+            
+            // Redesenhar a grid atual (seja filtrada ou completa)
+            const searchTerm = document.getElementById('globalPokemonSearch').value.toLowerCase();
+            const typeFilter = document.getElementById('typeFilter').value;
+            const generationFilter = document.getElementById('generationFilter').value;
+            
+            if (searchTerm || typeFilter || generationFilter) {
+                filterPokemon();
+            } else {
+                displayAllPokemon();
+            }
+        }
+
+        function updateSelectedPokemonDisplay() {
+            updateSelectedTeamPreview();
+            updateProgressIndicator();
+        }
+
+        function updateSelectedTeamPreview() {
+            const preview = document.getElementById('selectedTeamPreview');
+            
+            if (selectedTeamPokemon.length === 0) {
+                preview.className = 'selected-team-preview empty';
+                preview.innerHTML = '<span>Selecione os Pokémon do time para ver a prévia aqui</span>';
+                return;
+            }
+            
+            preview.className = 'selected-team-preview';
+            let html = '';
+            
+            selectedTeamPokemon.forEach(pokemon => {
+                html += `
+                    <div class="selected-pokemon-mini">
+                        <img src="${pokemon.sprite}" alt="${pokemon.name}" title="${pokemon.name}">
+                        <button class="remove-btn" onclick="removePokemonFromTeam(${pokemon.id})" title="Remover ${pokemon.name}">×</button>
+                    </div>
+                `;
+            });
+            
+            // Adicionar slots vazios
+            for (let i = selectedTeamPokemon.length; i < 6; i++) {
+                html += `
+                    <div class="selected-pokemon-mini empty-slot">
+                        <div style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; color: #cbd5e0; font-size: 1.5rem;">+</div>
+                    </div>
+                `;
+            }
+            
+            preview.innerHTML = html;
+        }
+
+        function updateProgressIndicator() {
+            const indicator = document.getElementById('selectionProgress');
+            const count = selectedTeamPokemon.length;
+            indicator.textContent = `${count}/6 selecionados`;
+            
+            if (count === 6) {
+                indicator.style.background = 'rgba(72, 187, 120, 0.2)';
+                indicator.style.color = '#2f855a';
+            } else {
+                indicator.style.background = 'rgba(255, 255, 255, 0.2)';
+                indicator.style.color = 'white';
+            }
+        }
+
+        function globalPokemonSearch() {
+            filterPokemon();
+        }
+
+        function filterPokemon() {
+            const searchTerm = document.getElementById('globalPokemonSearch').value.toLowerCase();
+            const typeFilter = document.getElementById('typeFilter').value;
+            const generationFilter = document.getElementById('generationFilter').value;
+            const grid = document.getElementById('pokemonGrid');
+            
+            let filteredPokemon = allPokemon;
+            
+            // Filtro por nome
+            if (searchTerm.length >= 1) {
+                filteredPokemon = filteredPokemon.filter(pokemon => 
+                    pokemon.name.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            // Filtro por tipo
+            if (typeFilter) {
+                filteredPokemon = filteredPokemon.filter(pokemon => 
+                    pokemon.types && pokemon.types.includes(typeFilter)
+                );
+            }
+            
+            // Filtro por geração
+            if (generationFilter) {
+                const [min, max] = generationFilter.split('-').map(Number);
+                filteredPokemon = filteredPokemon.filter(pokemon => 
+                    pokemon.id >= min && pokemon.id <= max
+                );
+            }
+            
+            displayFilteredPokemon(filteredPokemon);
+        }
+
+        function displayFilteredPokemon(pokemonList) {
+            const grid = document.getElementById('pokemonGrid');
+            grid.innerHTML = '';
+            
+            if (pokemonList.length === 0) {
+                grid.innerHTML = '<div class="no-results">Nenhum Pokémon encontrado com os filtros aplicados</div>';
+                return;
+            }
+            
+            // Mostrar apenas os primeiros 50 resultados para não sobrecarregar
+            const pokemonToShow = pokemonList.slice(0, 50);
+            
+            pokemonToShow.forEach(pokemon => {
+                const div = document.createElement('div');
+                const isSelected = selectedTeamPokemon.find(p => p.id === pokemon.id);
+                div.className = `pokemon-selection-card ${isSelected ? 'selected' : ''}`;
+                
+                // Mostrar tipos como badges
+                const typeBadges = pokemon.types ? pokemon.types.map(type => 
+                    `<span class="type-badge type-${type}">${type}</span>`
+                ).join('') : '';
+                
+                div.innerHTML = `
+                    <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                    <div class="pokemon-name">${pokemon.name}</div>
+                    <div class="pokemon-types">${typeBadges}</div>
+                    ${isSelected ? '<div class="selected-indicator">✓</div>' : ''}
+                `;
+                div.onclick = () => selectPokemonForTeam(pokemon);
+                grid.appendChild(div);
+            });
+            
+            // Mostrar contagem
+            if (pokemonList.length > 50) {
+                const moreInfo = document.createElement('div');
+                moreInfo.className = 'no-results';
+                moreInfo.textContent = `Mostrando 50 de ${pokemonList.length} resultados. Use filtros para refinar a busca.`;
+                grid.appendChild(moreInfo);
+            }
+        }
+
+        function clearFilters() {
+            // Limpar campos de filtro
+            document.getElementById('globalPokemonSearch').value = '';
+            document.getElementById('typeFilter').value = '';
+            document.getElementById('generationFilter').value = '';
+            
+            // Reset completo do offset e flags
+            pokemonDisplayOffset = 50;
+            refreshingGrid = false;
+            selectingPokemon = false;
+            
+            // Limpar grid completamente antes de recarregar
+            const grid = document.getElementById('pokemonGrid');
+            if (grid) {
+                grid.innerHTML = '';
+            }
+            
+            displayAllPokemon();
+        }
+
+        function toggleAddTeamForm() {
+            const form = document.getElementById('addTeamForm');
+            const button = document.querySelector('.add-team-toggle-btn');
+            
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                button.textContent = '❌ Cancelar Adição de Time';
+                button.style.background = 'linear-gradient(135deg, #feb2b2 0%, #f56565 100%)';
+                setupOpponentPokemonSelection();
+            } else {
+                form.style.display = 'none';
+                button.textContent = `➕ Adicionar Time que ${document.querySelector('#playerDetails h2').textContent} Usou Contra Você`;
+                button.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                
+                // Limpar seleção de Pokémon completamente
+                selectedTeamPokemon = [];
+                pokemonDisplayOffset = 50;
+                refreshingGrid = false;
+                selectingPokemon = false;
+                
+                // Limpar preview
+                const preview = document.getElementById('selectedTeamPreview');
+                if (preview) {
+                    preview.className = 'selected-team-preview empty';
+                    preview.innerHTML = '<span>Selecione os Pokémon do time para ver a prévia aqui</span>';
+                }
+                
+                // Limpar campo de nome
+                const teamNameField = document.getElementById('opponentTeamName');
+                if (teamNameField) {
+                    teamNameField.value = '';
+                }
+            }
+        }
+
+        async function submitOpponentTeam(event, playerId) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                alert('Você precisa estar logado para adicionar um time!');
+                return;
+            }
+            
+            const teamName = document.getElementById('opponentTeamName').value;
+            
+            if (selectedTeamPokemon.length !== 6) {
+                alert('Selecione exatamente 6 Pokémon para o time!');
+                return;
+            }
+            
+            try {
+                const playerSnapshot = await database.ref(`${COLLECTION_NAME}/players/${playerId}`).once('value');
+                const playerData = playerSnapshot.val();
+                
+                if (!playerData) {
+                    alert('Jogador não encontrado');
+                    return;
+                }
+                
+                const teams = playerData.teams || [];
+                
+                const newTeam = {
+                    id: Date.now().toString(),
+                    name: teamName,
+                    pokemon: selectedTeamPokemon.map(p => p.id),
+                    likes: 0,
+                    likedBy: [],
+                    submittedBy: currentUser.uid,
+                    submittedAt: new Date().toISOString(),
+                    submittedByEmail: currentUser.email,
+                    description: `Time usado por ${playerData.name} (reportado por ${currentUser.email})`
+                };
+                
+                teams.push(newTeam);
+                
+                await database.ref(`${COLLECTION_NAME}/players/${playerId}/teams`).set(teams);
+                
+                // Limpar seleção
+                selectedTeamPokemon = [];
+                pokemonDisplayOffset = 50;
+                
+                // Fechar formulário
+                toggleAddTeamForm();
+                
+                alert('Time adicionado com sucesso!');
+                closeModal('playerModal');
+                
+                // Recarregar rankings para mostrar a atualização
+                loadRankings();
+                
+            } catch (error) {
+                console.error('Erro ao adicionar time:', error);
+                alert('Erro ao adicionar time: ' + error.message);
+            }
+        }
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>
